@@ -2,7 +2,7 @@
 
 # 构建并打包桌面版。只为**当前所在平台**打包：Wails 依赖各平台的原生 WebView
 # （macOS WKWebView / Windows WebView2 / Linux WebKitGTK），要经 cgo 链接系统库，
-# 交叉编译走不通——四个平台的产物由 CI 在四台 runner 上分别构建。
+# 交叉编译走不通，CI 需要在对应平台的 runner 上分别构建。
 #
 # 用法：scripts/package-desktop.sh [版本号]
 # 环境变量：

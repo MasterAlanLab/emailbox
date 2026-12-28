@@ -1,7 +1,7 @@
 name: Desktop build
 
 # 与 release.yml / build.yml 一样由版本 tag 触发，三者并行：
-# 一个创建 Release，一个推 Docker 镜像，这个产出四个平台的桌面安装包。
+# 一个创建 Release，一个推 Docker 镜像，这个按构建矩阵产出桌面安装包。
 # Web 与 Docker 的流程完全不受影响。
 on:
   push:
@@ -21,16 +21,13 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     strategy:
-      # 一个平台失败不该让其余三个的产物也拿不到——发布时缺一个平台，
-      # 总好过四个平台一起没有。
+      # 一个平台构建失败时，其余平台仍可独立发布。
       fail-fast: false
       matrix:
         include:
-          # 只出这三个目标。macOS 不做 Intel 包：初版挂在已退役的 macos-13 上，
-          # 换 macos-15-intel 也只能撑到 2027 年秋 GitHub 停掉 x86_64 为止，
-          # 与其维护一条注定要拆的流水线，不如现在就不发。
-          - os: macos-latest
-            label: macOS (Apple Silicon)
+          # macOS runner 长时间排队，暂时停用。恢复时取消下面两行的注释。
+          # - os: macos-latest
+          #   label: macOS (Apple Silicon)
           - os: windows-latest
             label: Windows
           - os: ubuntu-latest
@@ -104,7 +101,7 @@ jobs:
         run: ./scripts/package-desktop.sh "${GITHUB_REF_NAME}"
         shell: bash
 
-      # 四个 job 各自把自己的产物挂到同一个 Release 上。
+      # 各平台独立上传安装包到同一个 Release。
       # 与 release.yml 存在竞争：谁先到谁负责创建 Release。这没有问题——
       # action-gh-release 只更新自己传入的字段，release.yml 的标题与
       # changelog 会在它那一步补齐，最终状态两者兼有。

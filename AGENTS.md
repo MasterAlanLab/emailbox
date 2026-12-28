@@ -368,7 +368,7 @@ make package-desktop # 打包当前平台的安装包到 dist-desktop/
 提交前至少 `make lint && make test`；动了 `desktop/` 再加 `make lint-desktop`。
 CI 会跑 `go test -race`、PostgreSQL 对照测试、前端 lint / 格式检查与测试；
 版本 tag 另外触发 Docker 镜像（`build.yml`）与桌面包（`desktop.yml`，
-只出 macOS arm64 / Windows x64 / Linux x64 三个目标）。
+当前只出 Windows x64 和 Linux x64，macOS arm64 暂停自动构建）。
 
 `pkg/server` 里桌面形态的用例在前端未嵌入时会 `t.Skip`，因此本地跑 `make test`
 看到的是跳过；它们只在 `desktop.yml` 里真正执行（那条流水线会先 `make embed-web`）。

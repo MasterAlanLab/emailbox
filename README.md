@@ -6,7 +6,7 @@
     <a href="https://github.com/MasterAlanLab/emailbox/releases"><img src="https://img.shields.io/github/v/release/MasterAlanLab/emailbox?display_name=tag&amp;style=flat-square&amp;logo=github&amp;logoColor=white&amp;label=Release&amp;color=E3A72F&amp;cacheSeconds=300" alt="最新版本"></a>
     <a href="https://github.com/MasterAlanLab/emailbox/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/MasterAlanLab/emailbox/ci.yml?branch=main&amp;style=flat-square&amp;logo=githubactions&amp;logoColor=white&amp;label=CI" alt="CI 状态"></a>
     <a href="https://github.com/users/MasterAlanLab/packages/container/package/emailbox"><img src="https://img.shields.io/badge/Docker-amd64%20%7C%20arm64-2496ED?style=flat-square&amp;logo=docker&amp;logoColor=white" alt="Docker: amd64, arm64"></a>
-    <a href="https://github.com/MasterAlanLab/emailbox/releases"><img src="https://img.shields.io/badge/Desktop-macOS%20ARM64%20%7C%20Windows%20x64%20%7C%20Linux%20x64-17191D?style=flat-square" alt="桌面版: macOS ARM64, Windows x64, Linux x64"></a>
+    <a href="https://github.com/MasterAlanLab/emailbox/releases"><img src="https://img.shields.io/badge/Desktop-Windows%20x64%20%7C%20Linux%20x64-17191D?style=flat-square" alt="桌面发布包：Windows x64、Linux x64"></a>
   </p>
 </div>
 
@@ -47,16 +47,17 @@
 
 | 平台                  | 发布包                                  | 安装方式                                        |
 | :-------------------- | :-------------------------------------- | :---------------------------------------------- |
-| macOS (Apple Silicon) | `emailbox-<version>-macos-arm64.zip`    | 解压后将 `Emailbox.app` 拖入「应用程序」        |
 | Windows (x64)         | `emailbox-<version>-windows-amd64.zip`  | 解压后运行 `emailbox.exe`                       |
 | Linux (x64)           | `emailbox-<version>-linux-amd64.tar.gz` | 解压后运行 `./emailbox`，依赖见包内 README.txt |
+
+macOS 暂停自动发布。使用 Apple Silicon 的用户仍可在本机运行 `make package-desktop`，从 `dist-desktop/` 取出安装包。
 
 桌面版在本机随机的 `127.0.0.1` 端口运行，通过系统 WebView 打开。首次启动会自动创建本地账号与加密密钥，无需手动登录，也不会占用 Web 版默认的 1323 端口。
 
 需要注意：
 
 - 发布包尚未签名。macOS 首次打开时需在「系统设置 → 隐私与安全性」中选择「仍要打开」；Windows SmartScreen 中选择「更多信息 → 仍要运行」。
-- 仅提供 macOS Apple Silicon、Windows x64 和 Linux x64 三个目标；macOS Intel 与 Linux arm64 可使用 Docker 版。
+- macOS Intel 与 Linux arm64 可使用 Docker 版。
 - Linux 需要系统提供 `libwebkit2gtk-4.1`，各发行版的安装命令见包内 README.txt。
 - 数据位于 macOS `~/Library/Application Support/emailbox/`、Windows `%AppData%\emailbox\` 或 Linux `~/.config/emailbox/`。
 - `encryption.key` 是解密全部邮箱凭据的唯一密钥。迁移设备时应与 `app.db` 一起迁移，不要放入会被同步或共享的目录。
