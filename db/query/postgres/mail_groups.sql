@@ -40,7 +40,7 @@ GROUP BY group_id;
 -- name: MoveAccountsToGroup :exec
 UPDATE mail_accounts
 SET group_id = $1, updated_at = CURRENT_TIMESTAMP
-WHERE tenant_id = $2 AND group_id = $3 AND deleted_at IS NULL;
+WHERE tenant_id = $2 AND group_id = $3;
 
 -- name: UpdateMailGroupSchedule :execrows
 UPDATE mail_groups

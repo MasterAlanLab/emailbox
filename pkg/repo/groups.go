@@ -248,8 +248,8 @@ func (s *Store) ClaimGroupRefresh(
 	return n > 0, nil
 }
 
-// MoveAccountsToGroup 把 fromGroupID 下的账号整体移到 toGroupID，
-// 用于删除分组时让账号回落到默认分组而不是被级联删掉。
+// MoveAccountsToGroup 在删除分组前把所有账号移到默认分组。
+// 软删行仍通过 group_id 引用原分组，漏掉它们会导致外键拒绝删除。
 func (s *Store) MoveAccountsToGroup(ctx context.Context, tenantID, fromGroupID, toGroupID string) error {
 	if s.driver == "sqlite" {
 		return normalize(s.sqlite.MoveAccountsToGroup(ctx, sqlitedb.MoveAccountsToGroupParams{

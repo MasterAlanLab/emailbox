@@ -33,7 +33,7 @@ func createGroup(t *testing.T, e *echo.Echo, token, tenantID, body string) strin
 }
 
 func TestGroupCRUDOverHTTP(t *testing.T) {
-	e := newTestServer(t)
+	e, _, db := newTestServerWithStore(t)
 	token, tenantID := register(t, e, "alice", "alice@example.com")
 
 	// 注册时已创建默认分组，因此列表里一开始就有一个分组。
@@ -53,6 +53,10 @@ func TestGroupCRUDOverHTTP(t *testing.T) {
 	if len(list.Data) != 1 || !list.Data[0].IsSystem {
 		t.Fatalf("应只有一个系统默认分组，实际 %s", body)
 	}
+	systemID := list.Data[0].ID
+	if status, body := do(t, e, http.MethodDelete, mailPath(tenantID, "/groups/"+systemID), token, ""); status != http.StatusBadRequest {
+		t.Errorf("删除默认分组应返回 400，实际 %d %s", status, body)
+	}
 
 	groupID := createGroup(t, e, token, tenantID, `{"name":"客户 A","color":"blue"}`)
 
@@ -65,12 +69,45 @@ func TestGroupCRUDOverHTTP(t *testing.T) {
 		`{"group_ids":["`+otherID+`","`+groupID+`"]}`); status != http.StatusOK {
 		t.Errorf("排序失败: %d %s", status, body)
 	}
+	// 删掉组内最后一个账号后，界面上已经是空组，库里还保留着软删记录。
+	accountID := createAccount(t, e, token, tenantID,
+		`{"email":"a@outlook.com","password":"pwd","group_id":"`+groupID+`"}`)
+	if status, body := do(t, e, http.MethodDelete, mailPath(tenantID, "/accounts/"+accountID), token, ""); status != http.StatusOK {
+		t.Fatalf("删除账号失败: %d %s", status, body)
+	}
 	if status, body := do(t, e, http.MethodDelete, mailPath(tenantID, "/groups/"+groupID), token, ""); status != http.StatusOK {
-		t.Errorf("删除失败: %d %s", status, body)
+		t.Fatalf("删除分组失败: %d %s", status, body)
+	}
+	var movedTo string
+	if err := db.QueryRowContext(t.Context(), `SELECT group_id FROM mail_accounts
+		WHERE tenant_id = ? AND id = ? AND deleted_at IS NOT NULL`, tenantID, accountID).Scan(&movedTo); err != nil || movedTo != systemID {
+		t.Errorf("软删记录应保留在默认分组，实际分组 %q，错误 %v", movedTo, err)
 	}
 	if status, _ := do(t, e, http.MethodPatch, mailPath(tenantID, "/groups/"+groupID), token,
 		`{"name":"x"}`); status != http.StatusNotFound {
 		t.Errorf("已删除的分组应 404，实际 %d", status)
+	}
+}
+
+func TestGroupDeleteFailureRollsBackAndHidesDatabaseError(t *testing.T) {
+	e, store, db := newTestServerWithStore(t)
+	token, tenantID := register(t, e, "alice", "alice@example.com")
+	groupID := createGroup(t, e, token, tenantID, `{"name":"客户 A"}`)
+	accountID := createAccount(t, e, token, tenantID,
+		`{"email":"a@outlook.com","password":"pwd","group_id":"`+groupID+`"}`)
+
+	// 在账号已经移走、分组尚未删除时制造故障，验证整个事务回滚。
+	if _, err := db.Exec(`CREATE TRIGGER fail_delete BEFORE DELETE ON mail_groups
+		BEGIN SELECT RAISE(ABORT, 'internal database error'); END`); err != nil {
+		t.Fatal(err)
+	}
+	status, body := do(t, e, http.MethodDelete, mailPath(tenantID, "/groups/"+groupID), token, "")
+	if status != http.StatusInternalServerError || strings.Contains(body, "internal database error") {
+		t.Errorf("删除失败应隐藏数据库错误: %d %s", status, body)
+	}
+	account, err := store.GetMailAccount(t.Context(), tenantID, accountID)
+	if err != nil || account.GroupID != groupID {
+		t.Fatalf("删除失败后账号应留在原分组: %v", err)
 	}
 }
 

@@ -74,7 +74,15 @@ func (h *GroupHandler) Reorder(c *echo.Context) error {
 
 func (h *GroupHandler) Delete(c *echo.Context) error {
 	if e := h.service.Delete(c.Request().Context(), c.Param("tenantID"), c.Param("groupID")); e != nil {
-		return mailError(c, e)
+		// 删除没有表单校验，未知错误不能走 mailError 的 400 兜底泄露数据库详情。
+		switch {
+		case errors.Is(e, repo.ErrNotFound):
+			return failure(c, http.StatusNotFound, repo.ErrNotFound)
+		case errors.Is(e, service.ErrDeleteSystemGroup):
+			return failure(c, http.StatusBadRequest, service.ErrDeleteSystemGroup)
+		default:
+			return failure(c, http.StatusInternalServerError, e)
+		}
 	}
 	return success(c, nil, "删除成功")
 }

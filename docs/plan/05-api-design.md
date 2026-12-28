@@ -120,6 +120,9 @@ Echo 的后注册中间件会覆盖前面的同类中间件（BodyLimit 读的�
 | DELETE | `/mail/groups/:groupID` | group:write | 删除，账号回落默认分组 |
 | POST | `/mail/groups/reorder` | group:write | 排序，body `{group_ids: []}` |
 
+删除默认分组返回 400，目标分组不存在或属于其他租户返回 404。
+删除事务发生内部错误时回滚，返回 500，数据库错误详情只记入服务端日志。
+
 分组是平的一层（2026-08-27 起，见 PROGRESS「分组压平成一层」）：没有 `parent_id`、
 没有 `level`，也没有「含子树的账号数」。
 

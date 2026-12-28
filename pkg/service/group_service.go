@@ -18,6 +18,8 @@ import (
 
 const maxGroupNameLen = 100
 
+var ErrDeleteSystemGroup = errors.New("默认分组不能删除")
+
 // groupColors 是新建分组时随机挑选的颜色池，与 ValidGroupColor 的取值集合一致。
 var groupColors = []model.GroupColor{
 	model.GroupColorBlue, model.GroupColorGreen, model.GroupColorAmber,
@@ -280,7 +282,7 @@ func (s *GroupService) Delete(ctx context.Context, tenantID, groupID string) err
 		return err
 	}
 	if group.IsSystem {
-		return errors.New("默认分组不能删除")
+		return ErrDeleteSystemGroup
 	}
 	fallback, err := s.store.GetSystemMailGroup(ctx, tenantID)
 	if err != nil {

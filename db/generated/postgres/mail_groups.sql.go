@@ -298,7 +298,7 @@ func (q *Queries) ListMailGroups(ctx context.Context, tenantID string) ([]MailGr
 const moveAccountsToGroup = `-- name: MoveAccountsToGroup :exec
 UPDATE mail_accounts
 SET group_id = $1, updated_at = CURRENT_TIMESTAMP
-WHERE tenant_id = $2 AND group_id = $3 AND deleted_at IS NULL
+WHERE tenant_id = $2 AND group_id = $3
 `
 
 type MoveAccountsToGroupParams struct {

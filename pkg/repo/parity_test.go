@@ -303,6 +303,41 @@ func TestBatchSoftDeleteParity(t *testing.T) {
 	}
 }
 
+// 软删账号在列表里不可见，但只要还指向原分组，物理删除就会违反外键约束。
+func TestDeleteGroupWithSoftDeletedAccountsParity(t *testing.T) {
+	for _, e := range parityEngines(t) {
+		t.Run(e.name, func(t *testing.T) {
+			ctx := t.Context()
+			tenantID := seed(t, e.store)
+			ids := seedAccounts(t, e.store, tenantID, "active@x.com", "deleted@x.com")
+			group := &model.MailGroup{ID: "old-group", TenantID: tenantID, Name: "旧分组", Color: model.GroupColorGray}
+			if err := e.store.CreateMailGroup(ctx, group); err != nil {
+				t.Fatal(err)
+			}
+			if n, err := e.store.BatchMoveMailAccounts(ctx, tenantID, group.ID, ids); err != nil || n != len(ids) {
+				t.Fatalf("移入原分组: n=%d err=%v", n, err)
+			}
+			if err := e.store.SoftDeleteMailAccount(ctx, tenantID, ids[1]); err != nil {
+				t.Fatal(err)
+			}
+
+			if err := e.store.MoveAccountsToGroup(ctx, tenantID, group.ID, "parity-group"); err != nil {
+				t.Fatal(err)
+			}
+			if err := e.store.DeleteMailGroup(ctx, tenantID, group.ID); err != nil {
+				t.Fatal(err)
+			}
+			active, err := e.store.GetMailAccount(ctx, tenantID, ids[0])
+			if err != nil || active.GroupID != "parity-group" {
+				t.Fatalf("正常账号应回落到默认分组: %v", err)
+			}
+			if _, err := e.store.GetMailAccount(ctx, tenantID, ids[1]); !errors.Is(err, repo.ErrNotFound) {
+				t.Errorf("已删除账号不应重新可见: %v", err)
+			}
+		})
+	}
+}
+
 // 别名的批量取回同样走变长 IN（SQLite 的 sqlc.slice / PostgreSQL 的 = ANY），
 // 两个方言写法完全不同，必须对照。
 //
